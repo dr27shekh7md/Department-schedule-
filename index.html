@@ -6,16 +6,23 @@ body{margin:0;background:#f1f4f8;color:#16212e;font-family:"Heebo","Arial Hebrew
 h1{margin:0;font-size:1.9rem}
 .m{display:table;margin:10px auto 6px;background:#f5c400;color:#12396b;font-weight:700;font-size:1.5rem;border-radius:8px;padding:2px 18px}
 p{margin:0}
-a{display:block;text-decoration:none;font-weight:700;font-size:1.2rem;padding:20px 16px;border-radius:10px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g a{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:132px;text-decoration:none;font-weight:700;font-size:1.2rem;line-height:1.3;padding:14px 10px;border-radius:12px}
+.g a small{font-weight:500;font-size:.82rem;opacity:.9}
 a.r{background:#b3261e;color:#fff}
 a.s{background:#1d5fa7;color:#fff}
-a.d{background:#fff;color:#16212e;border:2px solid #1d5fa7;font-size:1.05rem;padding:14px 16px}
+a.d{background:#fff;color:#16212e;border:2px solid #1d5fa7}
+a.t{background:#f5c400;color:#12396b}
 a:focus-visible{outline:3px solid #16212e;outline-offset:2px}
+.n{font-size:.9rem;color:#566475}
 </style>
 <div class="w">
   <div class="h"><h1>עוד חודש במחלקה</h1><p class="m">דצמבר 2026</p><p>מחלקת הרדמה</p></div>
-  <a class="r" href="mitmachim.html">כניסת מתמחים</a>
-  <a class="s" href="bechirim.html">כניסת בכירים</a>
-  <a class="d" href="menahalim.html">דשבורד מנהלים</a>
-  <p style="font-size:.9rem;color:#566475">לכל כניסה קוד משלה.</p>
+  <div class="g">
+    <a class="r" href="mitmachim.html">מתמחים<small>הלוח האישי שלי</small></a>
+    <a class="s" href="bechirim.html">בכירים<small>כוננויות ותורנויות</small></a>
+    <a class="d" href="menahalim.html">דשבורד מנהלים<small>מבט מחלקתי</small></a>
+    <a class="t" href="luach-chadash.html">תכנון חודשי<small>בניית לוח חדש</small></a>
+  </div>
+  <p class="n">לכל כניסה קוד משלה.</p>
 </div></body></html>
