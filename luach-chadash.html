@@ -62,6 +62,9 @@ td.hi{background:var(--warn-bg);color:var(--warn);font-weight:700}td.ok{color:va
 .al.r{background:var(--warn-bg);color:var(--warn);font-weight:700}
 .al.y{background:#fff4d6;color:#6b5200}
 .al.g{background:var(--home-bg);color:var(--home);font-weight:700}
+#abList .ab{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border:1px solid var(--line,#d5dbe3);border-radius:8px;padding:6px 10px}
+#abList .ab b{font-variant-numeric:tabular-nums}
+#abList h3{margin:6px 0 0;font-size:.95rem}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:4px}
 </style></head><body>
@@ -90,6 +93,23 @@ td.hi{background:var(--warn-bg);color:var(--warn);font-weight:700}td.ok{color:va
       <div class="legend"><span><i style="background:var(--red)"></i>לא יכול</span><span><i style="background:var(--home)"></i>ביקש לעבוד</span><span><i style="background:var(--gray)"></i>היעדרות (חופשה, כנס)</span></div>
       <div id="people" style="display:flex;flex-direction:column;gap:6px"></div>
       <div class="row"><input type="text" id="newName" placeholder="שם חדש" style="width:150px"><button id="add">הוסף מתמחה</button></div>
+    </section>
+
+
+    <section class="card" id="absCard">
+      <h2>עדכון ימי מחלה וימים אישיים</h2>
+      <p class="sub">מישהו הודיע בוואטסאפ שהוא חולה, בחופשה או בכנס? מסמנים כאן. עובד גם לחודש הנוכחי, גם אחרי שהלוח כבר יצא.</p>
+      <div class="row">
+        <label class="chk">שם<input type="text" id="abName" list="abNames" placeholder="מתמחה או בכיר" style="width:150px"></label>
+        <datalist id="abNames"></datalist>
+        <label class="chk">מתאריך<input type="date" id="abFrom"></label>
+        <label class="chk">עד<input type="date" id="abTo"></label>
+        <label class="chk">סוג<select id="abType"><option>מחלה</option><option>חופשה</option><option>חו״ל</option><option>כנס</option><option>השתלמות</option><option>יום ספרייה</option><option>מילואים</option><option>יום אישי</option><option>אחר</option></select></label>
+        <button class="pri" id="abAdd" type="button">סמן</button>
+      </div>
+      <p class="note" id="abNote" role="status"></p>
+      <div id="abList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <p class="note">ביום מחלה נרשם רק "מחלה" והתאריך, בלי פירוט. הימים נכנסים לאקסל (גיליון "היעדרויות") ומשם לדשבורד המנהלים. בחודש שנמצא בתכנון הם נחשבים גם כהיעדרות בשיבוץ, ומי שכבר שובץ ביום כזה יסומן באדום בלוח.</p>
     </section>
 
     <section class="card">
@@ -334,7 +354,67 @@ function renderSum(res){
     tr.appendChild(el('td','',h.last==null?'-':String(h.last)));tr.appendChild(el('td','',String(h.tot)));tb.appendChild(tr);});
   t.appendChild(tb);
 }
-function renderAll(){renderSp();renderPeople();renderBoard();}
+function renderAll(){renderSp();renderPeople();renderBoard();absNames();renderAbs();}
+
+/* ---------- absences (sick / personal days) ---------- */
+function absAll(){if(!S.abs){S.abs={};}return S.abs;}
+function iso(m,d){return m+'-'+pad(d);}
+function absNames(){
+  var s={};S.people.forEach(function(p){s[p.name]=1;});
+  var ms=(D&&D.months)||[],last=null;for(var i=ms.length-1;i>=0;i--){if(ms[i].sen){last=ms[i];break;}}
+  if(last){last.sen.forEach(function(r){r.forEach(function(n){if(n&&n!=='?'){s[cn(n)]=1;}});});}
+  var dl=$('abNames');dl.textContent='';Object.keys(s).sort(function(a,b){return a.localeCompare(b,'he');}).forEach(function(n){dl.appendChild(new Option(n,n));});
+}
+function absMark(m,name,d,on){
+  var o=S.months[m];if(!o){return;}var p=null;S.people.forEach(function(q){if(q.name===name){p=q;}});if(!p){return;}
+  var mk=o.marks[p.id]||(o.marks[p.id]={});
+  if(on){mk[d]='a';}else if(mk[d]==='a'){delete mk[d];}
+}
+function absRuns(list){
+  var by={},out=[];list.forEach(function(x){var k=x.n+'|'+x.t;(by[k]=by[k]||[]).push(x.d);});
+  Object.keys(by).forEach(function(k){var ds=by[k].sort(function(a,b){return a-b;}),p=k.split('|'),i=0;
+    while(i<ds.length){var j=i;while(j+1<ds.length&&ds[j+1]===ds[j]+1){j++;}out.push({n:p[0],t:p[1],a:ds[i],b:ds[j]});i=j+1;}});
+  return out.sort(function(x,y){return x.a-y.a||x.n.localeCompare(y.n,'he');});
+}
+function renderAbs(){
+  var A=absAll(),box=$('abList');box.textContent='';
+  var ms=Object.keys(A).filter(function(m){return A[m]&&A[m].length;}).sort().reverse();
+  if(!ms.length){box.appendChild(el('p','note','עדיין לא סומנו היעדרויות.'));return;}
+  ms.forEach(function(m){
+    box.appendChild(el('h3','',ml(m)+' · '+A[m].length+' ימים'));
+    absRuns(A[m]).forEach(function(r){
+      var row=el('div','ab'),mm=m.slice(5);
+      row.appendChild(el('b','',(r.a===r.b?pad(r.a):pad(r.a)+'-'+pad(r.b))+'/'+mm));
+      row.appendChild(el('span','',r.n+' · '+r.t));
+      var b=el('button','','הסר');b.type='button';
+      b.addEventListener('click',function(){A[m]=A[m].filter(function(x){var hit=x.n===r.n&&x.t===r.t&&x.d>=r.a&&x.d<=r.b;if(hit){absMark(m,x.n,x.d,false);}return !hit;});if(!A[m].length){delete A[m];}save();renderAbs();renderPeople();renderBoard();});
+      row.appendChild(b);box.appendChild(row);
+    });
+  });
+}
+$('abAdd').addEventListener('click',function(){
+  var n=$('abName').value.trim(),f=$('abFrom').value,to=$('abTo').value||f,ty=$('abType').value,note=$('abNote');
+  if(!n){$('abName').focus();return;}if(!f){$('abFrom').focus();return;}
+  if(to<f){note.textContent='תאריך הסיום לפני תאריך ההתחלה.';$('abTo').focus();return;}
+  var A=absAll(),d=new Date(f+'T12:00:00Z'),end=new Date(to+'T12:00:00Z'),c=0;
+  if((end-d)/864e5>62){note.textContent='טווח ארוך מדי. סמנו עד חודשיים בכל פעם.';return;}
+  while(d<=end){
+    var m=d.toISOString().slice(0,7),dd=d.getUTCDate(),arr=A[m]||(A[m]=[]);
+    for(var i=arr.length-1;i>=0;i--){if(arr[i].n===n&&arr[i].d===dd){arr.splice(i,1);}}
+    arr.push({n:n,d:dd,t:ty});absMark(m,n,dd,true);c++;
+    d=new Date(d.getTime()+864e5);
+  }
+  Object.keys(A).forEach(function(m){A[m].sort(function(a,b){return a.d-b.d||a.n.localeCompare(b.n,'he');});});
+  note.textContent='סומנו '+c+' ימים: '+n+' · '+ty+'.';
+  $('abFrom').value='';$('abTo').value='';save();renderAbs();renderPeople();renderBoard();
+});
+$('abFrom').addEventListener('change',function(){if(!$('abTo').value||$('abTo').value<$('abFrom').value){$('abTo').value=$('abFrom').value;}});
+function absRows(){
+  var A=absAll(),rows=[['שם','תאריך','יום','סוג','חודש']],ms=Object.keys(A).sort(),from=addM(M,-12);
+  ms.forEach(function(m){if(m<from){return;}A[m].slice().sort(function(a,b){return a.d-b.d||a.n.localeCompare(b.n,'he');}).forEach(function(x){rows.push([x.n,pad(x.d)+'/'+m.slice(5)+'/'+m.slice(0,4),HD[dow(m,x.d)],x.t,ml(m)]);});});
+  if(rows.length===1){rows.push(['אין היעדרויות מסומנות.']);}
+  return rows;
+}
 
 /* ---------- xlsx ---------- */
 var CT=(function(){var t=[],n,c,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++){c=c&1?0xEDB88320^(c>>>1):c>>>1;}t[n]=c>>>0;}return t;})();
@@ -368,14 +448,15 @@ function buildXlsx(){
   var rq=[['בקשות שלא כובדו והתראות']];res.unmet.forEach(function(x){rq.push([x]);});res.alerts.forEach(function(a){rq.push([a.x]);});if(rq.length===1){rq.push(['אין.']);}
   var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   return zip([
-    {name:'[Content_Types].xml',text:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+    {name:'[Content_Types].xml',text:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
     {name:'_rels/.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-    {name:'xl/workbook.xml',text:H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="לוח '+esc(ml(M))+'" sheetId="1" r:id="rId1"/><sheet name="סיכום" sheetId="2" r:id="rId2"/><sheet name="בקשות והתראות" sheetId="3" r:id="rId3"/></sheets></workbook>'},
-    {name:'xl/_rels/workbook.xml.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',text:H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="לוח '+esc(ml(M))+'" sheetId="1" r:id="rId1"/><sheet name="סיכום" sheetId="2" r:id="rId2"/><sheet name="בקשות והתראות" sheetId="3" r:id="rId3"/><sheet name="היעדרויות" sheetId="4" r:id="rId5"/></sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet4.xml"/></Relationships>'},
     {name:'xl/styles.xml',text:H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="12"/><name val="Arial"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D5FA7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3E4F6"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFB0B8C4"/></left><right style="thin"><color rgb="FFB0B8C4"/></right><top style="thin"><color rgb="FFB0B8C4"/></top><bottom style="thin"><color rgb="FFB0B8C4"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf fontId="0" fillId="0" borderId="1" applyBorder="1"><alignment horizontal="center" readingOrder="2"/></xf><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" readingOrder="2"/></xf><xf fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1"><alignment horizontal="center" readingOrder="2"/></xf></cellXfs></styleSheet>'},
     {name:'xl/worksheets/sheet1.xml',text:sheet(rows,[13,9,13,13,13,13,13,13,13,14,14])},
     {name:'xl/worksheets/sheet2.xml',text:sheet(sum,[16,8,9,9,8,8,8,8,34])},
-    {name:'xl/worksheets/sheet3.xml',text:sheet(rq,[90])}
+    {name:'xl/worksheets/sheet3.xml',text:sheet(rq,[90])},
+    {name:'xl/worksheets/sheet4.xml',text:sheet(absRows(),[18,13,9,14,14])}
   ]);
 }
 function fname(ext){return 'luach-'+M+'.'+ext;}
@@ -401,7 +482,7 @@ function start(){
   for(var i=0;i<4;i++){var m=addM(first,i);sel.appendChild(new Option(ml(m),m));}
   M=first;sel.value=M;if(!had){save();}renderAll();
 }
-window.__luach={solve:solve,check:function(){return check(md().grid);},state:function(){return S;},xlsx:buildXlsx};
+window.__luach={abs:function(){return S.abs||{};},check:function(){return check(md().grid);},state:function(){return S;},xlsx:buildXlsx};
 })();
 </script>
 </body></html>

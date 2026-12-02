@@ -192,6 +192,12 @@ td.tot{font-weight:700}
     </section>
 
     <section class="card">
+      <h2>היעדרויות</h2>
+      <p class="sub" id="absSub"></p>
+      <div class="scroll"><table id="absTbl"></table></div>
+    </section>
+
+    <section class="card">
       <h2>מעקב לפי רופא</h2>
       <label class="f" for="who" style="color:var(--duty);font-weight:700;font-size:.95rem">בחרו שם<select id="who"></select></label>
       <div class="list" id="detail"></div>
@@ -200,7 +206,7 @@ td.tot{font-weight:700}
     <section class="card">
       <h2>מה אין כאן</h2>
       <ul class="note" style="margin:0;padding-inline-start:18px">
-        <li>ימי חופשה, מחלה וספרייה לא מופיעים. כל רופא מסמן אותם במכשיר שלו בלבד, והם לא נשלחים לשום מקום.</li>
+        <li>היעדרויות מופיעות רק אם המזכירה סימנה אותן בדף התכנון. רופא שסימן יום רק בטלפון שלו ולא שלח למזכירה לא ייספר. ביום מחלה לא נשמרת סיבה.</li>
         <li>הנתונים נקראו מצילומי הלוחות, ולכן ייתכנו טעויות קריאה. הלוח של המחלקה הוא הקובע.</li>
         <li>למאי 2026 אין צילום לוח בקבוצה, ולכן הוא חסר. תא שתוקן בכתב יד ולא ניתן לקריאה לא נספר.</li>
         <li>חודשים נוספים יתווספו עם כל לוח חדש.</li>
@@ -287,7 +293,23 @@ td.tot{font-weight:700}
     tb.appendChild(av);t.appendChild(tb);
     var sel=$('who'),keep=sel.value;sel.textContent='';sel.appendChild(new Option('בחרו שם...',''));
     names.forEach(function(n){sel.appendChild(new Option(n,n));});if(names.indexOf(keep)>=0){sel.value=keep;}
-    detail();
+    renderAbs(names);detail();
+  }
+  var AG={'מחלה':0,'חופשה':1,'חו״ל':1};
+  function absFor(n){var o={s:0,v:0,o:0,by:{}};var A=D.abs||{};Object.keys(A).forEach(function(m){(A[m]||[]).forEach(function(x){if(cn(x.n)!==n){return;}var g=AG[x.t];if(g===0){o.s++;}else if(g===1){o.v++;}else{o.o++;}(o.by[m]=o.by[m]||[]).push(x);});});return o;}
+  function renderAbs(names){
+    var A=D.abs||{},ms=Object.keys(A).filter(function(m){return (A[m]||[]).length;}).sort(),t=$('absTbl');t.textContent='';
+    if(!ms.length){$('absSub').textContent='עדיין לא התקבלו נתוני היעדרות. הם ייכנסו מהאקסל שהמזכירה מפיקה בדף התכנון (גיליון "היעדרויות"), בעדכון החודשי.';return;}
+    var all={};ms.forEach(function(m){A[m].forEach(function(x){all[cn(x.n)]=1;});});
+    var known={};names.forEach(function(n){known[n]=1;});
+    var other=mode==='R'?people('sen'):people('res'),oth={};other.forEach(function(n){oth[n]=1;});
+    var list=Object.keys(all).filter(function(n){return known[n]||!oth[n];}).map(function(n){var a=absFor(n);a.n=n;a.t=a.s+a.v+a.o;return a;}).sort(function(a,b){return b.t-a.t||a.n.localeCompare(b.n,'he');});
+    $('absSub').textContent='ימים שסומנו על ידי המזכירה: '+ms.map(ml).join(', ')+'. ביום מחלה נרשם רק היום, בלי סיבה.';
+    var hr=el('tr');['שם','מחלה','חופשה','כנס, ספרייה ואחר','סה״כ ימים'].forEach(function(h,i){hr.appendChild(el('th',i?'':'nm',h));});
+    var th=el('thead');th.appendChild(hr);t.appendChild(th);var tb=el('tbody');
+    if(!list.length){var tr0=el('tr'),td0=el('td','nm','אין היעדרויות מסומנות בקבוצה הזו.');td0.colSpan=5;tr0.appendChild(td0);tb.appendChild(tr0);}
+    list.forEach(function(r){var tr=el('tr');tr.appendChild(el('td','nm',r.n));[r.s,r.v,r.o,r.t].forEach(function(v){tr.appendChild(el('td','',v?String(v):'-'));});tb.appendChild(tr);});
+    t.appendChild(tb);
   }
   function detail(){
     var key=mode==='R'?'res':'sen',cols=mode==='R'?RC:SC,n=$('who').value,box=$('detail');box.textContent='';
@@ -297,6 +319,8 @@ td.tot{font-weight:700}
       it.appendChild(el('span','when',ml(m.month)));
       var w=el('span','what');w.appendChild(el('b','',s.t+' סה״כ, מתוכן '+s.we+' בשישי-שבת'));it.appendChild(w);
       it.appendChild(el('span','with',s.days.length?s.days.map(function(x){return pad2(x.d)+'/'+m.month.slice(5)+' '+HEB_DOW[x.w]+' - '+cols[x.c];}).join(' · '):'אין שיבוץ בחודש זה.'));
+      var ab=((D.abs||{})[m.month]||[]).filter(function(x){return cn(x.n)===n;}).sort(function(a,b){return a.d-b.d;});
+      if(ab.length){it.appendChild(el('span','with','היעדרויות: '+ab.map(function(x){return pad2(x.d)+'/'+m.month.slice(5)+' '+x.t;}).join(' · ')));}
       box.appendChild(it);
     });
   }
