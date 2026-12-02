@@ -1,0 +1,23 @@
+{
+ "name": "עוד חודש במחלקה - תכנון חודשי",
+ "short_name": "תכנון חודשי",
+ "lang": "he",
+ "dir": "rtl",
+ "start_url": "../luach-chadash.html",
+ "scope": "../",
+ "display": "standalone",
+ "background_color": "#f1f4f8",
+ "theme_color": "#b88a00",
+ "icons": [
+  {
+   "src": "month-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "month-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

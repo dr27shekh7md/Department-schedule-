@@ -1,4 +1,4 @@
-<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"></head><body><title>עוד חודש במחלקה - דשבורד מנהלים</title>
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><!--app--><link rel="manifest" href="app/dash.webmanifest"><link rel="apple-touch-icon" href="app/dash-180.png"><link rel="icon" href="app/dash-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="מנהלים"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#16212e"><!--/app--></head><body><title>עוד חודש במחלקה - דשבורד מנהלים</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
 <style>
@@ -144,6 +144,15 @@ details.card[open]>summary{margin-bottom:0}
 #dutyList .item,#taskList .item{padding:12px 0}
 #sumBox{display:flex;flex-direction:column;gap:2px;font-size:.95rem;border-top:1px solid var(--line);padding-top:10px}
 #sumBox b{font-size:1.05rem}
+#sumBox .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
+#sumBox .tile{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:1px;min-width:0}
+#sumBox .tile .big{font-size:1.45rem;font-weight:800;color:var(--duty);line-height:1.15;overflow-wrap:anywhere}
+#sumBox .tile:first-child{grid-column:1/-1;background:var(--hol);border-color:var(--hol)}
+#sumBox .tile:first-child .big,#sumBox .tile:first-child .lab{color:#12396b}
+#sumBox .tile .lab{font-size:.85rem;font-weight:700}
+#sumBox .tile .tsub{font-size:.78rem;color:var(--muted)}
+#sumBox .tile:last-child:nth-child(even){grid-column:1/-1}
+#sumBox .tnote{font-size:.78rem;color:var(--muted)}
 .hero .month:empty{display:none}
 
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}
